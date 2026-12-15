@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>4-Player Court Rotator</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { margin: 0; background: #f4f6f9; color: #202124; }
+    header {
+      background: #1a73e8;
+      color: #ffffff;
+      padding: 14px 20px;
+      position: relative;
+      text-align: center;
+    }
+    .header-center {
+      max-width: 620px;
+      margin: 0 auto;
+    }
+    header h1 { margin: 0; font-size: 20px; text-align: center; }
+    .tagline { font-size: 13px; font-style: italic; margin-top: 4px; text-align: center; }
+    .nav-btn {
+      position: absolute;
+      right: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: #1557b0;
+      color: #ffffff;
+      border: 1px solid #ffffff;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    @media (max-width: 640px) {
+      header { padding-bottom: 16px; }
+      .nav-btn {
+        position: static;
+        transform: none;
+        margin-top: 10px;
+      }
+    }
+    .container { max-width: 820px; margin: 20px auto; padding: 0 16px; }
+    .card {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 18px;
+      border: 1px solid #dadce0;
+    }
+    h2 { margin-top: 0; font-size: 18px; }
+    .hint { font-size: 14px; color: #5f6368; margin-bottom: 10px; line-height: 1.4; }
+    textarea {
+      width: 100%;
+      height: 140px;
+      padding: 12px;
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid #dadce0;
+    }
+    select {
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #dadce0;
+      font-size: 15px;
+      background: #ffffff;
+    }
+    .btn {
+      background: #1a73e8;
+      color: #ffffff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      background: #ffffff;
+      color: #202124;
+      border: 1px solid #dadce0;
+    }
+    .btn-danger {
+      background: #fce8e6;
+      color: #c5221f;
+      border: 1px solid #f6aea9;
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+    .court-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin: 16px 0;
+    }
+    .team-box {
+      flex: 1 1 240px;
+      padding: 16px;
+      border-radius: 8px;
+    }
+    .team-1 { background: #e8f0fe; border-left: 5px solid #1a73e8; }
+    .team-2 { background: #fce8e6; border-left: 5px solid #d93025; }
+    .team-label { font-size: 12px; font-weight: bold; color: #5f6368; text-transform: uppercase; }
+    .player-pair { font-size: 20px; font-weight: bold; margin-top: 6px; }
+    .vs-badge { font-weight: bold; color: #5f6368; padding: 0 6px; }
+    .bench-box {
+      background: #f8f9fa;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      color: #5f6368;
+      border: 1px dashed #dadce0;
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #dadce0; }
+    th { background: #f8f9fa; color: #5f6368; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: bold;
+      background: #e8eaed;
+      color: #3c4043;
+    }
+    .badge-fam { background: #fef7e0; color: #b06000; }
+    .status-msg { font-size: 14px; color: #188038; font-weight: bold; margin-top: 8px; }
+    .error-msg {
+      background: #fce8e6;
+      color: #c5221f;
+      padding: 10px 14px;
+      border-radius: 6px;
+      margin-top: 10px;
+      font-size: 14px;
+      display: none;
+    }
+    footer {
+      text-align: center;
+      padding: 18px 16px;
+      font-size: 14px;
+      color: #5f6368;
+    }
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal {
+      background: #ffffff;
+      max-width: 540px;
+      width: 100%;
+      border-radius: 10px;
+      padding: 24px;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+    .modal h2 { margin-top: 0; color: #1a73e8; }
+    .modal ol { padding-left: 20px; line-height: 1.5; }
+    .modal li { margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-center">
+    <h1>4-Player Court Rotator</h1>
+    <div class="tagline">Play Hard!</div>
+  </div>
+  <button class="nav-btn" onclick="toggleModal(true)">How to Use</button>
+</header>
+
+<div class="container">
+  <div class="card" id="setupCard">
+    <h2>1. Enter Players &amp; Family Pairs</h2>
+    <div class="hint">
+      Enter one line per household (max 2 per family):<br>
+      Family / Couple: <code>John, Jane</code><br>
+      Solo player: <code>Alex</code>
+    </div>
+    <textarea id="rosterInput" placeholder="Example:&#10;A, B&#10;C, D&#10;E&#10;F&#10;G"></textarea>
+    <div id="inputError" class="error-msg"></div>
+
+    <div class="controls-row">
+      <div>
+        <label for="allowFamilySelect" style="font-weight:bold;">Allow family members as teammates?</label>
+        <select id="allowFamilySelect">
+          <option value="no" selected>No (Default)</option>
+          <option value="yes">Yes</option>
+        </select>
+      </div>
+      <button class="btn" onclick="startOrDrawGame()">Generate Next Game</button>
+    </div>
+  </div>
+
+  <div class="card" id="courtCard" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h2 id="gameHeader">Game #1 - On Court</h2>
+      <span id="ruleBadge" class="badge">Family Teammates: No</span>
+    </div>
+
+    <div class="court-grid">
+      <div class="team-box team-1">
+        <div class="team-label">Team 1</div>
+        <div class="player-pair" id="team1Display">-</div>
+      </div>
+      <div class="vs-badge">VS</div>
+      <div class="team-box team-2">
+        <div class="team-label">Team 2</div>
+        <div class="player-pair" id="team2Display">-</div>
+      </div>
+    </div>
+
+    <div class="bench-box" id="benchDisplay">Sitting out: -</div>
+    <div id="warningBanner" class="error-msg"></div>
+
+    <div class="controls-row">
+      <button class="btn btn-secondary" onclick="reRollCurrentGame()">Re-shuffle This Game</button>
+      <button class="btn" onclick="startOrDrawGame()">Next Game</button>
+    </div>
+    <div id="sheetStatus" class="status-msg"></div>
+  </div>
+
+  <div class="card" id="statsCard" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h2>Daily Games Played</h2>
+      <button class="btn btn-danger" onclick="resetDay()">Reset Day</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Player</th>
+          <th>Group</th>
+          <th>Games Played</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="statsBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<footer>
+  Powered by Taare Ventures
+</footer>
+
+<div class="modal-backdrop" id="helpModal" onclick="if(event.target===this) toggleModal(false)">
+  <div class="modal">
+    <h2>How to Use the Court Rotator</h2>
+    <ol>
+      <li><strong>Enter Players:</strong> Type one household per line. Put family members or couples on the same line separated by a comma (e.g., <code>Sam, Taylor</code>), and solo players on their own line (e.g., <code>Jordan</code>).</li>
+      <li><strong>Family Teammate Rule:</strong> Defaults to <strong>No</strong> so family members can play on the same court against each other without being paired as teammates. Switch to <strong>Yes</strong> if you want them on the same team.</li>
+      <li><strong>Generate &amp; Rotate:</strong> Click <strong>Generate Next Game</strong> to draw 4 players and form two teams of 2.</li>
+      <li><strong>Equal Court Time:</strong> Later games prioritize players with the fewest games played today, breaking ties randomly.</li>
+      <li><strong>Re-shuffle:</strong> Click <strong>Re-shuffle This Game</strong> to undo the current game draw and pick a new matchup.</li>
+      <li><strong>Sheet Logging:</strong> Matches and daily counts are saved to <code>Match_Log</code> and <code>Daily_Stats</code> in your Google Sheet.</li>
+    </ol>
+    <div style="text-align:right; margin-top:16px;">
+      <button class="btn" onclick="toggleModal(false)">Got it</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  var players = [];
+  var gameNumber = 0;
+  var lastSelectedIds = [];
+
+  function toggleModal(show) {
+    document.getElementById('helpModal').style.display = show ? 'flex' : 'none';
+  }
+
+  function showError(msg) {
+    var el = document.getElementById('inputError');
+    el.textContent = msg;
+    el.style.display = msg ? 'block' : 'none';
+  }
+
+  function parseRoster() {
+    var raw = document.getElementById('rosterInput').value.trim();
+    if (!raw) {
+      showError('Please enter at least 4 players.');
+      return null;
+    }
+
+    var lines = raw.split('\n');
+    var parsed = [];
+    var seenNames = {};
+    var familyCounter = 1;
+
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line) continue;
+
+      var rawParts = line.split(',');
+      var parts = [];
+      for (var j = 0; j < rawParts.length; j++) {
+        var pName = rawParts[j].trim();
+        if (pName) parts.push(pName);
+      }
+
+      if (parts.length > 2) {
+        showError('Line "' + line + '" has more than 2 people. Maximum 2 people per family group.');
+        return null;
+      }
+
+      var famId = parts.length === 2 ? 'Family #' + (familyCounter++) : null;
+
+      for (var k = 0; k < parts.length; k++) {
+        var name = parts[k];
+        var lower = name.toLowerCase();
+        if (seenNames[lower]) {
+          showError('Duplicate player name found: "' + name + '". Please use unique names or initials.');
+          return null;
+        }
+        seenNames[lower] = true;
+
+        var existing = null;
+        for (var m = 0; m < players.length; m++) {
+          if (players[m].name.toLowerCase() === lower) {
+            existing = players[m];
+            break;
+          }
+        }
+
+        parsed.push({
+          id: existing ? existing.id : 'p_' + Math.random().toString(36).substr(2, 9),
+          name: name,
+          familyId: famId,
+          gamesPlayed: existing ? existing.gamesPlayed : 0
+        });
+      }
+    }
+
+    if (parsed.length < 4) {
+      showError('You entered ' + parsed.length + ' player(s). At least 4 players are required.');
+      return null;
+    }
+
+    showError('');
+    return parsed;
+  }
+
+  function shuffleArray(arr) {
+    var copy = arr.slice();
+    for (var i = copy.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var temp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = temp;
+    }
+    return copy;
+  }
+
+  function selectFourPlayers(playerList) {
+    var byGames = {};
+    for (var i = 0; i < playerList.length; i++) {
+      var p = playerList[i];
+      if (!byGames[p.gamesPlayed]) byGames[p.gamesPlayed] = [];
+      byGames[p.gamesPlayed].push(p);
+    }
+
+    var counts = [];
+    for (var key in byGames) {
+      if (byGames.hasOwnProperty(key)) counts.push(Number(key));
+    }
+    counts.sort(function(a, b) { return a - b; });
+
+    var selected = [];
+    for (var c = 0; c < counts.length; c++) {
+      if (selected.length >= 4) break;
+      var bucket = shuffleArray(byGames[counts[c]]);
+      var needed = 4 - selected.length;
+      selected = selected.concat(bucket.slice(0, needed));
+    }
+
+    return selected;
+  }
+
+  function formTeams(fourPlayers, allowFamily) {
+    var maxAttempts = 50;
+    var bestPairing = null;
+
+    for (var attempt = 0; attempt < maxAttempts; attempt++) {
+      var shuffled = shuffleArray(fourPlayers);
+      var team1 = [shuffled[0], shuffled[1]];
+      var team2 = [shuffled[2], shuffled[3]];
+
+      var t1Fam = team1[0].familyId && team1[0].familyId === team1[1].familyId;
+      var t2Fam = team2[0].familyId && team2[0].familyId === team2[1].familyId;
+
+      if (allowFamily || (!t1Fam && !t2Fam)) {
+        return { team1: team1, team2: team2, constraintBroken: false };
+      }
+      bestPairing = { team1: team1, team2: team2, constraintBroken: true };
+    }
+
+    return bestPairing;
+  }
+
+  function startOrDrawGame() {
+    var updatedRoster = parseRoster();
+    if (!updatedRoster) return;
+
+    players = updatedRoster;
+    var allowFamily = document.getElementById('allowFamilySelect').value === 'yes';
+
+    var selectedFour = selectFourPlayers(players);
+    var result = formTeams(selectedFour, allowFamily);
+
+    gameNumber++;
+    lastSelectedIds = [];
+    for (var i = 0; i < selectedFour.length; i++) {
+      lastSelectedIds.push(selectedFour[i].id);
+    }
+
+    for (var j = 0; j < players.length; j++) {
+      if (lastSelectedIds.indexOf(players[j].id) !== -1) {
+        players[j].gamesPlayed++;
+      }
+    }
+
+    renderCourt(result.team1, result.team2, allowFamily, result.constraintBroken);
+    renderStats();
+    saveToGoogleSheet(result.team1, result.team2, allowFamily);
+  }
+
+  function reRollCurrentGame() {
+    if (gameNumber === 0 || lastSelectedIds.length === 0) return;
+
+    for (var i = 0; i < players.length; i++) {
+      if (lastSelectedIds.indexOf(players[i].id) !== -1 && players[i].gamesPlayed > 0) {
+        players[i].gamesPlayed--;
+      }
+    }
+    gameNumber--;
+    startOrDrawGame();
+  }
+
+  function renderCourt(team1, team2, allowFamily, constraintBroken) {
+    document.getElementById('courtCard').style.display = 'block';
+    document.getElementById('statsCard').style.display = 'block';
+
+    document.getElementById('gameHeader').textContent = 'Game #' + gameNumber + ' - On Court';
+    document.getElementById('ruleBadge').textContent = 'Family Teammates: ' + (allowFamily ? 'Yes' : 'No');
+
+    document.getElementById('team1Display').textContent = team1[0].name + ' & ' + team1[1].name;
+    document.getElementById('team2Display').textContent = team2[0].name + ' & ' + team2[1].name;
+
+    var benchNames = [];
+    for (var i = 0; i < players.length; i++) {
+      if (lastSelectedIds.indexOf(players[i].id) === -1) {
+        benchNames.push(players[i].name);
+      }
+    }
+
+    var benchEl = document.getElementById('benchDisplay');
+    if (benchNames.length > 0) {
+      benchEl.innerHTML = '<strong>Sitting out (' + benchNames.length + '):</strong> ' + benchNames.join(', ');
+    } else {
+      benchEl.innerHTML = '<strong>Sitting out:</strong> None (all 4 players on court)';
+    }
+
+    var warnEl = document.getElementById('warningBanner');
+    if (constraintBroken) {
+      warnEl.textContent = 'Note: Could not avoid pairing family members with the current 4 players.';
+      warnEl.style.display = 'block';
+    } else {
+      warnEl.style.display = 'none';
+    }
+  }
+
+  function renderStats() {
+    var tbody = document.getElementById('statsBody');
+    tbody.innerHTML = '';
+
+    var sorted = players.slice().sort(function(a, b) {
+      if (b.gamesPlayed !== a.gamesPlayed) return b.gamesPlayed - a.gamesPlayed;
+      return a.name.localeCompare(b.name);
+    });
+
+    for (var i = 0; i < sorted.length; i++) {
+      var p = sorted[i];
+      var onCourt = lastSelectedIds.indexOf(p.id) !== -1;
+      var tr = document.createElement('tr');
+      tr.innerHTML =
+        '<td><strong>' + p.name + '</strong></td>' +
+        '<td><span class="badge ' + (p.familyId ? 'badge-fam' : '') + '">' + (p.familyId || 'Solo') + '</span></td>' +
+        '<td><strong>' + p.gamesPlayed + '</strong></td>' +
+        '<td>' + (onCourt ? 'Playing Now' : 'Waiting') + '</td>';
+      tbody.appendChild(tr);
+    }
+  }
+
+  function saveToGoogleSheet(team1, team2, allowFamily) {
+    var statusEl = document.getElementById('sheetStatus');
+    statusEl.textContent = 'Saving to Google Sheet...';
+
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      google.script.run
+        .withSuccessHandler(function(res) {
+          statusEl.textContent = 'Saved to Google Sheet (Game #' + res.gameNumber + ' at ' + res.savedAt + ')';
+        })
+        .withFailureHandler(function(err) {
+          statusEl.textContent = 'Sheet sync error: ' + err.message;
+        })
+        .recordGameToSheet({
+          gameNumber: gameNumber,
+          team1: team1,
+          team2: team2,
+          allowFamily: allowFamily,
+          allPlayers: players
+        });
+    } else {
+      statusEl.textContent = 'Preview mode (connect to Google Apps Script to log to Sheet)';
+    }
+  }
+
+  function resetDay() {
+    if (!confirm('Reset all game counts to 0 for a new session?')) return;
+    for (var i = 0; i < players.length; i++) {
+      players[i].gamesPlayed = 0;
+    }
+    gameNumber = 0;
+    lastSelectedIds = [];
+    document.getElementById('courtCard').style.display = 'none';
+    document.getElementById('sheetStatus').textContent = '';
+    renderStats();
+  }
+</script>
+</body>
+</html>
